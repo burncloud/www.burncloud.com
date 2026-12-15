@@ -1,0 +1,68 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>BurnCloud responsive tests</title>
+<style>body{color:#eee;background:#222;font:14px monospace}iframe{border:0}#lab{display:flex;gap:10px}pre{white-space:pre-wrap}</style>
+<h1>BurnCloud responsive tests</h1><pre id=log>Checking…</pre><div id=lab></div>
+<script>
+// Serve a temporary copy at the root of an isolated local static preview only.
+(async()=>{
+ if (!['127.0.0.1','localhost'].includes(location.hostname))return;
+ const log=document.getElementById('log'), lab=document.getElementById('lab');
+ let tested=0,assertions=0;
+ const errors=[];
+ const frame=(width,url)=>new Promise((resolve,reject)=>{
+   const f=document.createElement('iframe');f.width=width;f.height=830;
+   f.onload=()=>resolve(f);f.onerror=reject;f.src=url;lab.append(f);
+ });
+ const test=async(width,path)=>{
+  let f;
+  const check=(ok,msg)=>{assertions++;if(!ok)errors.push(width+' '+path+' '+msg)};
+  try{
+   f=await frame(width,path);
+   const d=f.contentDocument, w=f.contentWindow, q=sel=>d.querySelector(sel);
+   await d.fonts.ready;
+   const input=(sel,v)=>{q(sel).value=v;q(sel).dispatchEvent(new w.Event('input',{bubbles:true}))};
+   check(q('h1') && d.documentElement.lang===(path.includes('zh-cn')?'zh-CN':'en'),'heading / lang');
+   check(d.documentElement.scrollWidth<=d.documentElement.clientWidth,'overflow '+d.documentElement.scrollWidth);
+   check([...d.images].every(i=>i.naturalWidth),'images');
+   if(width<=390 && q('#menu')){
+     q('#menu').click();check(q('#nav').clientHeight>0&&q('#menu').ariaExpanded==='true','mobile menu');
+     d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));check(q('#menu').ariaExpanded==='false','escape');
+   }
+   if(q('#search')){
+     input('#search','no-such-family');check(!q('#empty').hidden,'empty state');
+     input('#search','Grok');check(d.querySelectorAll('.provider:not([hidden])').length===1&&!q('#grok').hidden,'filter');
+     input('#search','');check(d.querySelectorAll('.provider:not([hidden])').length===5,'reset');
+     input('[name=cached]','0');check(q('#cost-result').textContent==='$3.500000','cost');
+     input('[name=cached]','1000001');check(!q('#cost-error').hidden,'cache');
+     input('[name=cached]','0');input('[name=inputRate]','0.000001');input('[name=input]','1');input('[name=output]','0');
+     check(q('#cost-result').textContent==='< $0.000001','small values');
+   }
+   if(q('.code'))for(const [i,b] of d.querySelectorAll('[data-example]').entries()){
+     b.click();check(!d.querySelectorAll('pre')[i].hidden&&d.querySelectorAll('pre:not([hidden])').length===1,'example '+i);
+   }
+   for(const faq of d.querySelectorAll('details')){faq.querySelector('summary').click();check(faq.open,'FAQ');}
+   if(q('#gpu-form')){
+     input('[name=count]','0');check(!q('#gpu-form').checkValidity(),'zero GPU');
+     input('[name=count]','8');input('[name=hours]','36');check(q('#gpu-result').textContent==='288','capacity');
+   }
+   if(q('#contact-form')){
+     input('[name=email]','invalid');check(!q('form').checkValidity(),'email');
+     input('[name=email]','qa@example.org'); input('textarea','H200 & B300 中文');
+     q('form').requestSubmit();check(!q('#draft').hidden&&new URL(q('#mailto').href).searchParams.get('body').includes('H200 & B300 中文'),'draft');
+     input('textarea','New');check(q('#draft').hidden,'stale draft');
+   }
+   if(path.includes('family='))check(!q('#chosen').hidden&&q('#chosen').textContent.includes('DeepSeek')&&q('.locale').search==='?family=deepseek','model language switch');
+   if(path.includes('topic='))check(q('.locale').search.includes('gpu=H100')&&!q('.locale').search.includes('email'),'quote language switch');
+   if(q('#pay-button'))check(q('#pay-button').hidden&&q('#pay-detail').hidden,'payment disabled');
+   check(d.documentElement.scrollWidth<=d.documentElement.clientWidth,'interaction overflow');
+  }catch(e){errors.push(width+' '+path+' '+e.message)}
+  finally{tested++;if(f)f.remove();}
+ };
+ for(const width of [320,390,768,1024,1440]){
+  await Promise.all(['/', '/zh-cn/'].flatMap(prefix=>['','models/','gpu/','docs/','contact/','pay/'].map(s=>test(width,prefix+s))));
+  log.textContent=tested+' pages checked';
+ }
+ await Promise.all(['/', '/zh-cn/'].flatMap(prefix=>['docs/?family=deepseek','contact/?topic=gpu&gpu=H100&count=16&hours=24&email=ignored'].map(s=>test(390,prefix+s))));
+ log.textContent=(errors.length?'FAIL':'PASS')+' · '+tested+' renders · '+assertions+' checks · '+errors.length+' errors\n'+errors.join('\n');
+ await Promise.all([frame(390,'/'),frame(390,'/zh-cn/'),frame(320,'/models/')]);
+})()
+</script></html>
