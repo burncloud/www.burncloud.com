@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="800" viewBox="0 0 1100 800" preserveAspectRatio="none">
+<defs>
+<g id="lane" fill="none" stroke-width="1">
+<path d="m0 245 210 113 144-2 114 61m-468-193 218 117 144-2 114 61M0 266l202 109h144l114 60M0 287l194 105h144l114 60M0 308l186 101h144l114 60M0 329l178 97h144l114 60M0 350l170 93h144l114 60" stroke="#383331"/>
+<path d="m0 287 194 105h144l114 60M86 397l84 46h144l114 60" stroke="#b64113"/>
+<circle cx="194" cy="392" r="3" fill="#ff652a"/><circle cx="86" cy="397" r="3" fill="#ff652a"/>
+</g>
+</defs>
+<g fill="none" stroke="#4a3e36" stroke-width=".8" stroke-dasharray="3 5"><path d="m0 680 1100-595M0 60l1100 595M0 240l1100 595M0 800l1100-594"/></g>
+<use href="#lane" transform="translate(0 -34)"/><use href="#lane" transform="translate(1100 -34) scale(-1 1)"/>
+<use href="#lane" transform="translate(0 912) scale(1 -1)"/><use href="#lane" transform="translate(1100 912) scale(-1 -1)"/>
+</svg>
