@@ -1,0 +1,15 @@
+[package]
+name = "burncloud-www"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100.0"
+publish = false
+description = "Bilingual BurnCloud site generator using Dioxus SSR"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+dioxus = { version = "=0.6.3", default-features = false, features = ["macro", "html", "signals", "hooks"] }
+dioxus-ssr = "=0.6.2"
+serde_json = "1"
